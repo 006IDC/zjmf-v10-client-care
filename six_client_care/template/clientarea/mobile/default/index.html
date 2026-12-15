@@ -1,0 +1,16 @@
+<link rel="stylesheet" href="/plugins/addon/six_client_care/template/clientarea/pc/default/css/index.css?v=1.0.0">
+</head>
+<body>
+<div id="six-care-inbox" class="care-shell" v-cloak>
+<el-container><aside-menu></aside-menu><el-container><top-menu></top-menu><div class="top-back"></div><el-main><div class="care-inbox">
+  <header><div><h2>关怀消息</h2><p>服务提醒与专属问候，尽在这里。</p></div><span>{{unread}} 条未读</span></header>
+  <div v-if="error" class="care-error" role="alert">{{error}} <button @click="error=''">关闭</button></div>
+  <template v-if="!message"><div class="care-bar"><label><input type="checkbox" v-model="onlyUnread" @change="page=1;load()">只看未读</label><button :disabled="loading" @click="load">刷新</button></div>
+    <p v-if="loading" role="status">正在读取消息…</p>
+    <ul v-else class="care-messages"><li v-for="m in list" :key="m.id"><button class="care-message-open" @click="open(m)"><span :class="{'is-unread':!Number(m.read_at)}">{{m.title}}</span><time>{{formatTime(m.created_at)}}</time><small>{{Number(m.read_at)?'已读':'未读'}}</small></button><button class="care-delete" :disabled="busy" @click="remove(m)">删除</button></li></ul>
+    <p v-if="!loading&&!list.length">{{error?'消息读取失败，请点击刷新重试。':onlyUnread?'暂时没有未读消息。':'暂时没有关怀消息。'}}</p>
+    <nav class="care-pages" aria-label="消息分页"><span>共 {{count}} 条</span><button :disabled="page<=1||loading" @click="page--;load()">上一页</button><span>{{page}}</span><button :disabled="page*20>=count||loading" @click="page++;load()">下一页</button></nav>
+  </template>
+  <article v-else><div class="care-bar"><button @click="message=null;load()">返回消息列表</button><button :disabled="busy" @click="remove(message)">删除此消息</button></div><h3>{{message.title}}</h3><time>{{formatTime(message.created_at)}}</time><div class="care-message-body" v-html="message.body"></div></article>
+</div></el-main></el-container></el-container></div>
+<script defer src="/plugins/addon/six_client_care/template/clientarea/pc/default/js/index.js?v=1.0.0"></script>

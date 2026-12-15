@@ -1,0 +1,73 @@
+<link rel="stylesheet" href="/plugins/addon/six_client_care/template/admin/css/index.css?v=1.0.0">
+<div id="content" class="six-care-admin"><div id="six-care-app" v-cloak>
+  <header class="care-heading"><div><h2>用户关怀</h2></div><button type="button" v-if="view!=='rules'" @click="backToRules" :disabled="busy">返回推送列表</button></header>
+  <p class="care-muted">当前模式：{{meta.live_delivery?'实际投递':'模拟投递'}}。模拟批次不会因切换模式自动实发；仅以后新建的批次使用新模式。</p>
+  <p v-if="allowed.manage"><button type="button" :disabled="busy" @click="changeMode">切换为{{meta.live_delivery?'模拟投递':'实际投递'}}</button></p>
+  <div v-if="error" class="care-alert" role="alert">{{error}} <button type="button" @click="error=''">关闭</button></div>
+  <div v-if="notice" class="care-notice" role="status">{{notice}}</div>
+  <section v-if="view==='rules'" class="care-card">
+    <form class="care-toolbar" @submit.prevent="loadRules(1)">
+      <button v-if="allowed.manage" class="primary" type="button" @click="newRule">新建推送</button>
+      <button v-if="allowed.records" type="button" @click="showRuns({id:0,title:'全部推送'})">发送记录</button>
+      <input v-model="query.keywords" aria-label="搜索通知标题" placeholder="搜索通知标题">
+      <select v-model="query.channel" aria-label="筛选通知渠道"><option value="">全部渠道</option><option v-for="(name,key) in channels" :value="key">{{name}}</option></select>
+      <select v-model="query.status" aria-label="筛选状态"><option value="">全部状态</option><option v-for="s in ruleStates" :value="s">{{stateLabel(s)}}</option></select>
+      <button type="submit">查询</button><button type="button" @click="loadRules()">刷新</button>
+    </form>
+    <p v-if="loading">正在读取推送规则…</p>
+    <div v-else class="care-table-wrap"><table class="care-rules-table"><thead><tr><th>通知标题</th><th>渠道 / 接口</th><th>周期</th><th>下次执行</th><th>状态 / 最近结果</th><th>操作</th></tr></thead><tbody>
+      <tr v-for="r in rules" :key="r.id"><td><strong>{{r.title}}</strong><small>{{audienceSummary(r)}}</small></td><td>{{channels[r.channel]}}<small>{{r.interface_name||'系统站内信'}}</small></td><td>{{kindLabels[r.schedule.kind]}}</td><td>{{formatTime(r.next_run_at)}}</td><td><span class="care-badge">{{stateLabel(r.status)}}</span><small>{{r.last_error || (r.last_run ? stateLabel(r.last_run.status) : '尚未执行')}}</small></td><td><div class="care-actions"><button type="button" v-if="allowed.manage" @click="edit(r.id)">编辑</button><button type="button" v-if="allowed.view" @click="openPreview(r)">预览</button><button type="button" v-if="allowed.records" @click="showRuns(r)">记录</button><button type="button" v-if="allowed.manage" @click="toggle(r)">{{needsAuthorization(r)?'复核并保存':r.status==='enabled'?'停用':'启用'}}</button><button type="button" v-if="allowed.manage" class="danger-link" @click="removeRule(r)">删除</button></div></td></tr>
+      <tr v-if="!rules.length"><td colspan="6">{{error?'列表读取失败，请重试。':'暂无推送规则，点击“新建推送”开始。'}}</td></tr>
+    </tbody></table></div>
+    <div class="care-pagination"><span>共 {{ruleCount}} 条</span><button type="button" :disabled="query.page<=1||loading" @click="turnRules(-1)">上一页</button><span>{{query.page}}</span><button type="button" :disabled="query.page*query.limit>=ruleCount||loading" @click="turnRules(1)">下一页</button></div>
+  </section>
+  <form v-if="view==='editor'" @submit.prevent="save(false)" :inert="busy ? '' : null" class="care-form">
+    <section class="care-card"><h3>基础信息</h3>
+      <label>通知标题 <span class="required">*</span><input v-model="form.title" maxlength="120" required placeholder="例如：老客户服务回访"></label>
+      <label>通知形式<select v-model="form.channel" @change="changeChannel"><option v-for="(name,key) in channels" :value="key">{{name}}</option></select></label>
+      <label v-if="form.channel==='email'">推送接口<select v-model="form.interface_name" required><option value="">请选择已启用接口</option><option v-for="i in interfaces" :value="i.name">{{i.title||i.name}}</option></select><small v-if="!interfaces.length">系统没有可用接口，请先在原生通知设置中安装并启用。</small></label>
+      <div class="care-field"><label for="care-body">通知内容 <span class="required">*</span></label>
+        <div class="care-editor-tools"><button type="button" @mousedown.prevent="richCommand('bold')"><b>加粗</b></button><button type="button" @mousedown.prevent="richCommand('italic')"><i>斜体</i></button><button type="button" @mousedown.prevent="richCommand('insertUnorderedList')">列表</button><button type="button" @mousedown.prevent="addLink">链接</button><select v-model="selectedVariable" aria-label="选择内容变量"><option value="">插入变量</option><option v-for="v in availableVariables" :value="v.key">{{v.label}}</option></select><button type="button" @mousedown.prevent="insertVariable">插入</button></div>
+        <div id="care-body" ref="bodyEditor" class="care-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="通知内容" @input="syncBody" @paste="pasteText"></div><small>支持段落、列表、加粗、斜体和安全链接。预览与发送使用同一份清洗后的内容。</small>
+      </div>
+    </section>
+    <section class="care-card"><h3>推送时间</h3><div class="care-grid">
+      <label>开始日期<input type="date" v-model="form.schedule.start_date" required></label><label>结束日期<input type="date" v-model="form.schedule.end_date" :min="form.schedule.start_date"></label>
+      <label>推送周期<select v-model="form.schedule.kind"><option v-for="(label,key) in kindLabels" :value="key">{{label}}</option></select></label><label>发送时间<input type="time" v-model="form.schedule.time" required></label>
+      <label>本批投递时限（分钟）<input type="number" v-model.number="form.schedule.dispatch_window_minutes" min="5" max="1440" required><small>从计划时间起计，超时尚未发送的消息会取消。</small></label>
+      <fieldset v-if="form.schedule.kind==='weekly'"><legend>每周发送日</legend><label v-for="day in weekdays" class="care-check"><input type="checkbox" v-model="form.schedule.weekdays" :value="day.value">{{day.label}}</label></fieldset>
+      <label v-if="form.schedule.kind==='monthly'">每月几号<input type="number" v-model.number="form.schedule.month_day" min="1" max="31"><small>当月无该日时取月末。</small></label>
+      <label v-if="form.schedule.kind==='interval'">间隔天数<input type="number" v-model.number="form.schedule.interval_days" min="1" max="365"><small>从开始日期起按日历天计算。</small></label>
+    </div><p class="care-muted">时区：{{form.schedule.timezone}}。计划时间后的本批投递时限内可以继续发送，超时跳过，不集中补发。</p></section>
+    <section class="care-card"><h3>推送目标</h3><p class="care-muted">不同条件同时满足；同一条件内多选任意匹配。未选择客户和产品条件时，目标为全部正常客户。</p>
+      <div class="care-grid">
+        <div class="care-field"><label>指定客户</label><div class="care-inline"><input v-model="clientSearch" @input="searchClients" placeholder="搜索客户名称或客户 ID" aria-label="搜索客户"><button type="button" @click="searchClients">搜索</button></div><select multiple v-model="form.filters.client_ids" size="5" aria-label="选择指定客户"><option v-for="c in clientOptions" :value="Number(c.id)">{{c.username||'未命名客户'}} (#{{c.id}})</option></select><small>多选可按住 Ctrl / Command；当前选中 {{form.filters.client_ids.length}} 位，未选表示不额外限定客户。</small><button v-if="form.filters.client_ids.length" type="button" @click="form.filters.client_ids=[]">清空客户限制</button></div>
+        <label>商品分组<select multiple v-model="form.filters.group_ids" size="5"><option v-for="g in meta.groups" :value="Number(g.id)">{{g.name}}</option></select><button type="button" @click="form.filters.group_ids=[]">清空分组限制</button></label>
+        <label>商品<select multiple v-model="form.filters.product_ids" size="5"><option v-for="p in meta.products" :value="Number(p.id)">{{p.name}}</option></select><button type="button" @click="form.filters.product_ids=[]">清空商品限制</button></label>
+        <label>商品模块接口<select multiple v-model="form.filters.module_names" size="5"><option v-for="m in meta.modules" :value="m.name">{{m.title}}</option></select><button type="button" @click="form.filters.module_names=[]">清空接口限制</button></label>
+        <label>注册开始日期<input type="date" v-model="form.filters.registered_from"></label><label>注册结束日期<input type="date" v-model="form.filters.registered_until"></label>
+        <label>至少未登录天数<input type="number" min="0" max="36500" v-model.number="form.filters.inactive_days"><small>0 表示不限制，未登录过的客户按注册时间计算。</small></label>
+        <div><label class="care-check"><input type="checkbox" v-model="form.filters.has_host">必须持有匹配产品</label><fieldset><legend>产品状态（有产品条件时生效）</legend><label v-for="s in hostStates" class="care-check"><input type="checkbox" v-model="form.filters.host_statuses" :value="s.value">{{s.label}}</label></fieldset></div>
+      </div>
+      <fieldset><legend>发送粒度</legend><label class="care-check"><input type="radio" value="client" v-model="form.granularity">按客户：每周期每客户一条</label><label class="care-check"><input type="radio" value="host" v-model="form.granularity">按产品：每个匹配产品一条</label></fieldset><p class="care-muted">{{audienceSummary(form)}}；{{form.granularity==='client'?'多产品合并，不开放单个产品变量。':'同一客户可能收到多条消息，启用前请核对预计条数。'}}</p>
+    </section>
+    <section v-if="syntheticResult" class="care-card"><h3>合成样本测试（不发送）</h3><strong>{{syntheticResult.title}}</strong><div v-html="syntheticResult.body"></div></section>
+    <footer class="care-form-actions"><button type="button" :disabled="busy" @click="syntheticTest">合成样本测试</button><button type="button" :disabled="busy" @click="previewEditor">消息预览与名单</button><button type="submit" :disabled="busy">{{busy?'保存中…':'保存草稿'}}</button><button type="button" class="primary" :disabled="busy" @click="save(true)">保存并启用</button><button type="button" @click="backToRules" :disabled="busy">取消</button></footer>
+  </form>
+  <section v-if="view==='preview'" class="care-card">
+    <h3>推送预览</h3><button type="button" v-if="!previewData&&!previewLoading" @click="loadPreview()">重新读取</button><p v-if="previewLoading">正在计算名单与内容…</p><template v-if="previewData">
+      <div class="care-summary"><div><strong>{{previewData.total_clients}}</strong>目标客户</div><div><strong>{{previewData.total_messages}}</strong>预计消息</div><div><strong>{{previewData.eligible_messages}}</strong>可发送</div><div><strong>{{previewData.excluded_messages}}</strong>将跳过</div></div>
+      <p class="care-muted">计算于 {{formatTime(previewData.computed_at)}}；实际发送前再次检查通知偏好及资格。</p>
+      <p>接下来执行：{{previewData.next_times.map(formatTime).join('；')||'有效期内没有未来执行时间'}}</p>
+      <article class="care-message-preview"><h3>{{previewData.preview.title}}</h3><div v-html="previewData.preview.body"></div></article>
+      <div class="care-table-wrap"><table><thead><tr><th>客户</th><th>联系方式</th><th>匹配产品</th><th>发送判断</th><th>内容样本</th></tr></thead><tbody><tr v-for="(c,i) in previewData.list" :key="i"><td>{{c.username}} (#{{c.client_id}})</td><td>{{c.contact}}</td><td>{{c.host_name||(c.matched_product_count===null?'未限制产品':c.matched_product_count)}}</td><td>{{c.eligible?'可发送':c.reason}}</td><td><button type="button" @click="sample(c)">预览此客户</button></td></tr><tr v-if="!previewData.list.length"><td colspan="5">没有命中客户，以上内容使用示例变量。</td></tr></tbody></table></div>
+      <div class="care-pagination"><button type="button" :disabled="previewPage<=1||previewLoading" @click="loadPreview(null,previewPage-1)">上一页</button><span>{{previewPage}}</span><button type="button" :disabled="previewPage*20>=previewData.total_messages||previewLoading" @click="loadPreview(null,previewPage+1)">下一页</button></div>
+    </template><button type="button" v-if="previewFromEditor" @click="returnEditor">返回编辑</button>
+  </section>
+  <section v-if="view==='records'" class="care-card"><h3>{{recordRule.title}} · 发送记录</h3><button type="button" @click="loadRuns()">刷新记录</button><p v-if="recordsLoading">正在读取…</p>
+    <div class="care-table-wrap"><table><thead><tr><th>批次 / 规则</th><th>计划时间</th><th>状态</th><th>结果统计</th><th>操作</th></tr></thead><tbody><tr v-for="r in runs" :key="r.id"><td>#{{r.id}}<small>规则 #{{r.rule_id}}</small></td><td>{{formatTime(r.scheduled_at)}}</td><td>{{stateLabel(r.status)}}<small>{{r.reason}}</small></td><td>{{countsText(r.counts)}}</td><td><button type="button" @click="showDeliveries(r)">投递明细</button></td></tr><tr v-if="!runs.length"><td colspan="5">{{error?'读取失败，请重试。':'尚无执行批次'}}</td></tr></tbody></table></div>
+    <div class="care-pagination"><span>共 {{runCount}} 批</span><button type="button" :disabled="runPage<=1" @click="turnRuns(-1)">上一页</button><span>{{runPage}}</span><button type="button" :disabled="runPage*20>=runCount" @click="turnRuns(1)">下一页</button></div>
+    <template v-if="selectedRun"><h3>批次 #{{selectedRun.id}} · 投递明细</h3><p class="care-muted">接口已受理不等于已送达；结果未知不会自动重发。</p><div class="care-table-wrap"><table><thead><tr><th>客户</th><th>渠道地址</th><th>状态</th><th>原因</th><th>完成时间</th><th>站内信已读时间</th><th>操作</th></tr></thead><tbody><tr v-for="d in deliveries" :key="d.id"><td>{{d.username}} (#{{d.client_id}})</td><td>{{d.contact}}</td><td>{{stateLabel(d.status)}}</td><td>{{d.reason||'—'}}</td><td>{{formatTime(d.finished_at)}}</td><td>{{formatTime(d.read_at)}}</td><td><button type="button" v-if="allowed.retry&&d.status==='failed'&&Number(d.attempt)<3" :disabled="busy" @click="retry(d)">重试</button></td></tr></tbody></table></div><div class="care-pagination"><span>共 {{deliveryCount}} 条</span><button type="button" :disabled="deliveryPage<=1" @click="turnDeliveries(-1)">上一页</button><span>{{deliveryPage}}</span><button type="button" :disabled="deliveryPage*20>=deliveryCount" @click="turnDeliveries(1)">下一页</button></div></template>
+  </section>
+</div></div>
+<script defer src="/plugins/addon/six_client_care/template/admin/js/index.js?v=1.0.0"></script>
