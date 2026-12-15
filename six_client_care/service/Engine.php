@@ -165,7 +165,7 @@ class Engine
     }
     protected function withinWindow(array $run): bool
     {
-        $snapshot=json_decode($run['snapshot'],true);
+        $snapshot=json_decode($run['snapshot'] ?? '{}',true);
         return time()<(int)$run['scheduled_at']+60*(int)($snapshot['schedule']['dispatch_window_minutes']??60);
     }
     protected function expire(array $run): void
