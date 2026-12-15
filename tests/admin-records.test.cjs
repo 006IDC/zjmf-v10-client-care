@@ -29,7 +29,7 @@ function admin() {
   }
   const script = fs.readFileSync(path.join(__dirname, '../six_client_care/template/admin/js/index.js'), 'utf8');
   vm.runInNewContext(script, {
-    Vue, Axios,
+    Vue, Axios, comConfig:{}, comPagination:{},
     document: {readyState: 'complete', getElementById: () => ({})},
     window: {},
     confirm: () => true,
@@ -190,7 +190,9 @@ test('sample output belongs only to the rule being edited', async () => {
   const {screen, requests} = editor();
   screen.newRule();
   const sample = screen.syntheticTest();
-  screen.backToRules();
+  const leaving=screen.backToRules();
+  screen.answer(true);
+  await leaving;
   screen.newRule();
   requests[0].reply({title: 'old sample'});
   await sample;
@@ -209,6 +211,8 @@ test('a pending save cannot leave the editor and replace another draft', async (
   requests[0].fail('preview failed');
   await saving;
   assert.equal(screen.busy, false);
-  screen.backToRules();
+  const leaving=screen.backToRules();
+  screen.answer(true);
+  await leaving;
   assert.equal(screen.view, 'rules');
 });
