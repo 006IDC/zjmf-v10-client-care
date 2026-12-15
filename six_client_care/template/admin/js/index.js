@@ -36,7 +36,7 @@
       el:'#content',
       components:{comConfig,comPagination},
       data() {return {
-        question:'',questionTitle:'请确认操作',
+        linkVisible:false,linkUrl:'',linkError:'',question:'',questionTitle:'请确认操作',
         ruleColumns:columns(['title','通知标题',205],['channel','渠道 / 接口',126],['cycle','周期',100],['next','下次执行',155],['status','状态 / 最近结果',136],['op','操作',320]),
         runColumns:columns(['batch','批次 / 规则'],['time','计划时间'],['status','状态'],['counts','结果统计'],['op','操作',120]),
         deliveryColumns:columns(['client','客户'],['contact','渠道地址'],['status','状态'],['reason','原因'],['finished','完成时间'],['read','站内信已读时间'],['op','操作',100]),
@@ -143,7 +143,24 @@
         },
         syncBody(){if(this.$refs.bodyEditor)this.form.body=this.$refs.bodyEditor.innerHTML;},
         richCommand(command){if(!this.$refs.bodyEditor)return;this.$refs.bodyEditor.focus();document.execCommand(command,false,null);this.syncBody();},
-        addLink(){const url=prompt('请输入完整链接（https://、http:// 或 mailto:）');if(!url)return;if(!/^(https?:\/\/|mailto:)/i.test(url)){this.error='链接必须以 https://、http:// 或 mailto: 开头';return;}this.$refs.bodyEditor.focus();document.execCommand('createLink',false,url);this.syncBody();},
+        addLink(){
+          const selected=window.getSelection();
+          if(!selected.rangeCount||selected.isCollapsed||!this.$refs.bodyEditor.contains(selected.getRangeAt(0).commonAncestorContainer)){
+            this.$message.info('请先选中需要加链接的文字');return;
+          }
+          this.linkRange=selected.getRangeAt(0).cloneRange();
+          this.linkUrl='';this.linkError='';this.linkVisible=true;
+        },
+        applyLink(){
+          const url=this.linkUrl.trim();
+          if(!/^(https?:\/\/|mailto:)/i.test(url)){this.linkError='链接必须以 https://、http:// 或 mailto: 开头';return;}
+          this.linkVisible=false;
+          const editor=this.$refs.bodyEditor,range=this.linkRange;
+          if(!editor||!range||!editor.contains(range.commonAncestorContainer))return;
+          editor.focus();
+          const selected=window.getSelection();selected.removeAllRanges();selected.addRange(range);
+          document.execCommand('createLink',false,url);this.syncBody();this.linkRange=null;
+        },
         insertVariable(){if(!this.selectedVariable||!this.$refs.bodyEditor)return;this.$refs.bodyEditor.focus();document.execCommand('insertText',false,'@var('+this.selectedVariable+')');this.syncBody();},
         pasteText(event){event.preventDefault();document.execCommand('insertText',false,event.clipboardData.getData('text/plain'));this.syncBody();},
         searchClients(){clearTimeout(this.clientTimer);const seq=++this.clientSequence;this.clientTimer=setTimeout(async()=>{try{const r=await api('get','/clients',{keywords:this.clientSearch,ids:this.form.filters.client_ids});if(seq===this.clientSequence)this.clientOptions=r.list;}catch(e){if(seq===this.clientSequence)this.error=e.message;}},250);},

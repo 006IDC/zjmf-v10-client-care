@@ -2,10 +2,10 @@
  <com-config>
   <t-card class="list-card-container" id="six-care-app">
     <t-alert v-if="error" theme="error" :message="error" close @close="error=''"></t-alert>
-    <t-alert v-if="notice" theme="success" :message="notice" close @close="notice=''"></t-alert>
+    <t-alert v-if="notice" theme="info" :message="notice" close @close="notice=''"></t-alert>
     <t-tabs v-if="view==='rules'||view==='records'" :value="view" @change="selectTab">
      <t-tab-panel value="rules" label="推送规则">
-      <div class="common-header top">
+      <div class="common-header top" style="flex-wrap:wrap;gap:12px">
        <t-space break-line align="center">
         <t-button v-if="allowed.manage" @click="newRule">新建推送</t-button>
         <t-tag :theme="meta.live_delivery?'warning':'default'" variant="light">{{meta.live_delivery?'实际投递':'模拟投递'}}</t-tag>
@@ -134,6 +134,10 @@
      </template>
     </div>
   </t-card>
+  <t-dialog header="插入链接" :visible.sync="linkVisible" :close-on-overlay-click="false" @confirm="applyLink">
+    <t-input v-model="linkUrl" placeholder="https://、http:// 或 mailto:" @enter="applyLink"></t-input>
+    <t-alert v-if="linkError" :message="linkError" theme="error"></t-alert>
+  </t-dialog>
   <t-dialog :visible="!!question" :header="questionTitle" :close-on-overlay-click="false" @confirm="answer(true)" @close="answer(false)" @cancel="answer(false)"><div style="white-space:pre-line">{{question}}</div></t-dialog>
  </com-config>
 </div>
