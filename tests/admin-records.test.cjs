@@ -216,3 +216,14 @@ test('a pending save cannot leave the editor and replace another draft', async (
   await leaving;
   assert.equal(screen.view, 'rules');
 });
+
+test('产品状态仅在实际匹配产品时进入投递范围，明确模拟与实际模式',()=>{
+  const {screen:v}=admin();
+  const r={channel:'inbox',granularity:'client',filters:{client_ids:[],group_ids:[],product_ids:[],module_names:[],host_statuses:['Active']}};
+  assert.match(v.deliverySummary(r),/模拟投递.*全部正常客户/);
+  v.meta.live_delivery=true;
+  r.granularity='host';
+  assert.match(v.deliverySummary(r),/实际投递.*使用中.*每个匹配产品/);
+  r.granularity='client';r.filters.product_ids=[54];
+  assert.match(v.audienceSummary(r),/1 个商品.*持有匹配产品.*每位客户/);
+});

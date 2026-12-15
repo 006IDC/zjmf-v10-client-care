@@ -168,7 +168,7 @@
           if(this.busy)return;this.syncBody();this.busy=true;this.error='';
           try{
             const data=copy(this.form);data.enable=enable;
-            if(enable){const p=await api('post','/preview',data);if(!await this.ask('将启用此推送。\n预计 '+p.total_clients+' 位客户、'+p.eligible_messages+' 条可发送消息。\n下次执行：'+(p.next_times.length?this.formatTime(p.next_times[0]):'无未来执行时间')+'\n确认保存并启用？'))return;}
+            if(enable){const p=await api('post','/preview',data);if(!await this.ask(this.deliverySummary(data)+'。\n预计 '+p.total_clients+' 位客户、'+p.eligible_messages+' 条可发送消息。\n下次执行：'+(p.next_times.length?this.formatTime(p.next_times[0]):'无未来执行时间')+'\n确认保存并启用？'))return;}
             await api(data.id?'put':'post',data.id?'/rules/'+data.id:'/rules',data);
             this.notice=enable?'推送已启用。':'规则已保存，当前未启用。';this.view='rules';await this.loadRules();
           }catch(e){this.error=e.message;}finally{this.busy=false;}
@@ -176,7 +176,7 @@
         async toggle(row){
           if(this.busy)return;this.busy=true;this.error='';
           try{if(this.needsAuthorization(row)){await this.edit(row.id);return;}const status=row.status==='enabled'?'paused':'enabled';let message='停用后将取消尚未开始发送的消息。已进入发送中的请求无法撤回。';
-            if(status==='enabled'){const p=await api('post','/preview',row);message='预计 '+p.total_clients+' 位客户、'+p.eligible_messages+' 条可发送消息。下次执行：'+(p.next_times.length?this.formatTime(p.next_times[0]):'无未来执行时间');}
+            if(status==='enabled'){const p=await api('post','/preview',row);message=this.deliverySummary(row)+'。预计 '+p.total_clients+' 位客户、'+p.eligible_messages+' 条可发送消息。下次执行：'+(p.next_times.length?this.formatTime(p.next_times[0]):'无未来执行时间');}
             if(!await this.ask(message+'\n确认'+(status==='enabled'?'启用':'停用')+'？'))return;
             await api('put','/rules/'+row.id+'/status',{version:row.version,status});this.notice=status==='enabled'?'推送已启用。':'推送已停用。';await this.loadRules();
           }catch(e){this.error=e.message;}finally{this.busy=false;}
@@ -244,7 +244,27 @@
         needsAuthorization(row){return !!row.id&&(!row.authorization||!Number(row.authorization.admin_id));},
         stateLabel(s){return ({draft:'草稿',enabled:'已启用',paused:'已停用',ended:'已结束',error:'配置异常',building:'生成名单中',ready:'发送处理中',missed:'超时跳过',cancelled:'已取消',done:'已完成',pending:'待发送',sending:'发送中',inbox:'已写入站内信',simulated:'已模拟',accepted:'接口已受理',failed:'发送前失败',skipped:'已跳过',unknown:'结果未知'})[s]||s;},
         countsText(counts){return Object.keys(counts||{}).map(s=>this.stateLabel(s)+' '+counts[s]).join(' · ')||'暂无消息';},
-        audienceSummary(r){const f=r.filters;const text=[];if(f.client_ids.length)text.push(f.client_ids.length+' 位指定客户');if(f.group_ids.length)text.push(f.group_ids.length+' 个商品分组');if(f.product_ids.length)text.push(f.product_ids.length+' 个商品');if(f.module_names.length)text.push(f.module_names.length+' 个模块接口');if(f.inactive_days)text.push('至少 '+f.inactive_days+' 天未登录');if(f.registered_from||f.registered_until)text.push('指定注册日期');if(f.has_host)text.push('必须持有产品');return (text.join('，')||('全部正常客户'))+' · '+(r.granularity==='host'?'按产品发送':'按客户发送');}
+        needsHost(r){
+          const f=r.filters;
+          return r.granularity==='host'||!!(Number(f.has_host)||f.product_ids.length||f.group_ids.length||f.module_names.length);
+        },
+        audienceSummary(r){
+          const f=r.filters, text=[];
+          if(f.client_ids.length)text.push(f.client_ids.length+' 位指定客户');
+          if(f.group_ids.length)text.push(f.group_ids.length+' 个商品分组');
+          if(f.product_ids.length)text.push(f.product_ids.length+' 个商品');
+          if(f.module_names.length)text.push(f.module_names.length+' 个模块接口');
+          if(f.inactive_days)text.push('至少 '+f.inactive_days+' 天未登录');
+          if(f.registered_from||f.registered_until)text.push((f.registered_from||'不限')+' 至 '+(f.registered_until||'不限')+' 注册');
+          if(this.needsHost(r)){
+            const statuses=this.hostStates.filter(s=>(f.host_statuses||[]).includes(s.value));
+            text.push('须持有匹配产品（'+(statuses.map(s=>s.label).join('、')||'请选择状态')+'）');
+          }
+          return (text.join('，')||'全部正常客户')+' · '+(r.granularity==='host'?'每个匹配产品一条':'每位客户一条');
+        },
+        deliverySummary(r){
+          return (this.meta.live_delivery?'实际投递':'模拟投递')+' · '+this.channels[r.channel]+' · '+this.audienceSummary(r);
+        }
       }
     });
   }

@@ -96,15 +96,15 @@
       <t-divider align="left">推送目标</t-divider>
       <t-alert message="不同条件须同时满足，同一条件可多选。未指定客户和产品条件时面向全部正常客户。"></t-alert>
       <t-form-item label="指定客户"><t-select multiple clearable filterable v-model="form.filters.client_ids" :filter="remoteFilter" @search="clientLookup" placeholder="按名称或 ID 搜索客户"><t-option v-for="c in clientOptions" :key="c.id" :value="Number(c.id)" :label="(c.username||'未命名客户')+' (#'+c.id+')'"></t-option></t-select></t-form-item>
-      <t-form-item label="商品分组"><t-select multiple clearable filterable v-model="form.filters.group_ids"><t-option v-for="g in meta.groups" :key="g.id" :value="Number(g.id)" :label="g.name"></t-option></t-select></t-form-item>
-      <t-form-item label="商品"><t-select multiple clearable filterable v-model="form.filters.product_ids"><t-option v-for="p in meta.products" :key="p.id" :value="Number(p.id)" :label="p.name"></t-option></t-select></t-form-item>
+      <t-form-item label="商品分组"><t-select multiple clearable filterable v-model="form.filters.group_ids"><t-option v-for="g in meta.groups" :key="g.id" :value="Number(g.id)" :label="g.name+' #'+g.id"></t-option></t-select></t-form-item>
+      <t-form-item label="商品"><t-select multiple clearable filterable v-model="form.filters.product_ids"><t-option v-for="p in meta.products" :key="p.id" :value="Number(p.id)" :label="p.name+' #'+p.id"></t-option></t-select></t-form-item>
       <t-form-item label="商品模块接口"><t-select multiple clearable filterable v-model="form.filters.module_names"><t-option v-for="m in meta.modules" :key="m.name" :value="m.name" :label="m.title"></t-option></t-select></t-form-item>
       <t-form-item label="注册日期"><t-space><t-date-picker v-model="form.filters.registered_from" clearable placeholder="开始日期"></t-date-picker><t-date-picker v-model="form.filters.registered_until" clearable placeholder="结束日期"></t-date-picker></t-space></t-form-item>
       <t-form-item label="至少未登录天数" help="0 表示不限制。未登录过的客户按注册时间计算。"><t-input-number v-model="form.filters.inactive_days" :min="0" :max="36500"></t-input-number></t-form-item>
       <t-form-item label="持有产品"><t-checkbox v-model="form.filters.has_host">必须持有匹配产品</t-checkbox></t-form-item>
-      <t-form-item label="产品状态"><t-checkbox-group v-model="form.filters.host_statuses" :options="hostStates"></t-checkbox-group></t-form-item>
+      <t-form-item label="产品状态" :help="needsHost(form)?'只发送给持有匹配状态产品的客户。':'未限定产品。单独选择状态不会筛除无产品客户，请先勾选必须持有匹配产品。'"><t-checkbox-group v-model="form.filters.host_statuses" :options="hostStates"></t-checkbox-group></t-form-item>
       <t-form-item label="发送方式"><t-radio-group v-model="form.granularity"><t-radio value="client">每周期每客户一条</t-radio><t-radio value="host">每个匹配产品一条</t-radio></t-radio-group></t-form-item>
-      <t-alert :message="audienceSummary(form)+(form.granularity==='host'?'，同一客户可能收到多条消息。':'，同一客户的多个产品合并发送。')"></t-alert>
+      <t-alert :theme="meta.live_delivery?'warning':'info'" :message="deliverySummary(form)+(form.granularity==='host'?'，同一客户可能收到多条消息。':'，同一客户的多个产品合并发送。')"></t-alert>
       <div v-if="syntheticResult"><t-divider align="left">合成样本测试（不发送）</t-divider><strong>{{syntheticResult.title}}</strong><div v-html="syntheticResult.body"></div></div>
       <div class="common-header top"><t-space break-line>
        <t-button theme="default" @click="syntheticTest">合成样本测试</t-button>
@@ -121,6 +121,7 @@
      <p v-if="previewLoading">正在计算名单与内容…</p>
      <template v-if="previewData">
       <t-alert :message="'目标客户 '+previewData.total_clients+' 人，预计 '+previewData.total_messages+' 条，可发送 '+previewData.eligible_messages+' 条，跳过 '+previewData.excluded_messages+' 条。'"></t-alert>
+      <p v-if="previewRule">{{deliverySummary(previewRule)}}</p>
       <p>计算于 {{formatTime(previewData.computed_at)}}，实际发送前会再次检查通知偏好及资格。</p>
       <p>下次执行 {{previewData.next_times.map(formatTime).join('、')||'有效期内没有未来执行时间'}}</p>
       <t-divider align="left">{{previewData.preview.title}}</t-divider><div v-html="previewData.preview.body"></div>
