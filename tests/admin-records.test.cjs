@@ -29,7 +29,7 @@ function admin() {
   }
   const script = fs.readFileSync(path.join(__dirname, '../six_client_care/template/admin/js/index.js'), 'utf8');
   vm.runInNewContext(script, {
-    Vue, Axios,
+    Vue, Axios, comConfig:{}, comPagination:{},
     document: {readyState: 'complete', getElementById: () => ({})},
     window: {},
     confirm: () => true,
@@ -190,7 +190,9 @@ test('sample output belongs only to the rule being edited', async () => {
   const {screen, requests} = editor();
   screen.newRule();
   const sample = screen.syntheticTest();
-  screen.backToRules();
+  const leaving=screen.backToRules();
+  screen.answer(true);
+  await leaving;
   screen.newRule();
   requests[0].reply({title: 'old sample'});
   await sample;
@@ -209,6 +211,19 @@ test('a pending save cannot leave the editor and replace another draft', async (
   requests[0].fail('preview failed');
   await saving;
   assert.equal(screen.busy, false);
-  screen.backToRules();
+  const leaving=screen.backToRules();
+  screen.answer(true);
+  await leaving;
   assert.equal(screen.view, 'rules');
+});
+
+test('产品状态仅在实际匹配产品时进入投递范围，明确模拟与实际模式',()=>{
+  const {screen:v}=admin();
+  const r={channel:'inbox',granularity:'client',filters:{client_ids:[],group_ids:[],product_ids:[],module_names:[],host_statuses:['Active']}};
+  assert.match(v.deliverySummary(r),/模拟投递.*全部正常客户/);
+  v.meta.live_delivery=true;
+  r.granularity='host';
+  assert.match(v.deliverySummary(r),/实际投递.*使用中.*每个匹配产品/);
+  r.granularity='client';r.filters.product_ids=[54];
+  assert.match(v.audienceSummary(r),/1 个商品.*持有匹配产品.*每位客户/);
 });

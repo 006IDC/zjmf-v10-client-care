@@ -1,73 +1,145 @@
-<link rel="stylesheet" href="/plugins/addon/six_client_care/template/admin/css/index.css?v=1.0.0">
-<div id="content" class="six-care-admin"><div id="six-care-app" v-cloak>
-  <header class="care-heading"><div><h2>用户关怀</h2></div><button type="button" v-if="view!=='rules'" @click="backToRules" :disabled="busy">返回推送列表</button></header>
-  <p class="care-muted">当前模式：{{meta.live_delivery?'实际投递':'模拟投递'}}。模拟批次不会因切换模式自动实发；仅以后新建的批次使用新模式。</p>
-  <p v-if="allowed.manage"><button type="button" :disabled="busy" @click="changeMode">切换为{{meta.live_delivery?'模拟投递':'实际投递'}}</button></p>
-  <div v-if="error" class="care-alert" role="alert">{{error}} <button type="button" @click="error=''">关闭</button></div>
-  <div v-if="notice" class="care-notice" role="status">{{notice}}</div>
-  <section v-if="view==='rules'" class="care-card">
-    <form class="care-toolbar" @submit.prevent="loadRules(1)">
-      <button v-if="allowed.manage" class="primary" type="button" @click="newRule">新建推送</button>
-      <button v-if="allowed.records" type="button" @click="showRuns({id:0,title:'全部推送'})">发送记录</button>
-      <input v-model="query.keywords" aria-label="搜索通知标题" placeholder="搜索通知标题">
-      <select v-model="query.channel" aria-label="筛选通知渠道"><option value="">全部渠道</option><option v-for="(name,key) in channels" :value="key">{{name}}</option></select>
-      <select v-model="query.status" aria-label="筛选状态"><option value="">全部状态</option><option v-for="s in ruleStates" :value="s">{{stateLabel(s)}}</option></select>
-      <button type="submit">查询</button><button type="button" @click="loadRules()">刷新</button>
-    </form>
-    <p v-if="loading">正在读取推送规则…</p>
-    <div v-else class="care-table-wrap"><table class="care-rules-table"><thead><tr><th>通知标题</th><th>渠道 / 接口</th><th>周期</th><th>下次执行</th><th>状态 / 最近结果</th><th>操作</th></tr></thead><tbody>
-      <tr v-for="r in rules" :key="r.id"><td><strong>{{r.title}}</strong><small>{{audienceSummary(r)}}</small></td><td>{{channels[r.channel]}}<small>{{r.interface_name||'系统站内信'}}</small></td><td>{{kindLabels[r.schedule.kind]}}</td><td>{{formatTime(r.next_run_at)}}</td><td><span class="care-badge">{{stateLabel(r.status)}}</span><small>{{r.last_error || (r.last_run ? stateLabel(r.last_run.status) : '尚未执行')}}</small></td><td><div class="care-actions"><button type="button" v-if="allowed.manage" @click="edit(r.id)">编辑</button><button type="button" v-if="allowed.view" @click="openPreview(r)">预览</button><button type="button" v-if="allowed.records" @click="showRuns(r)">记录</button><button type="button" v-if="allowed.manage" @click="toggle(r)">{{needsAuthorization(r)?'复核并保存':r.status==='enabled'?'停用':'启用'}}</button><button type="button" v-if="allowed.manage" class="danger-link" @click="removeRule(r)">删除</button></div></td></tr>
-      <tr v-if="!rules.length"><td colspan="6">{{error?'列表读取失败，请重试。':'暂无推送规则，点击“新建推送”开始。'}}</td></tr>
-    </tbody></table></div>
-    <div class="care-pagination"><span>共 {{ruleCount}} 条</span><button type="button" :disabled="query.page<=1||loading" @click="turnRules(-1)">上一页</button><span>{{query.page}}</span><button type="button" :disabled="query.page*query.limit>=ruleCount||loading" @click="turnRules(1)">下一页</button></div>
-  </section>
-  <form v-if="view==='editor'" @submit.prevent="save(false)" :inert="busy ? '' : null" class="care-form">
-    <section class="care-card"><h3>基础信息</h3>
-      <label>通知标题 <span class="required">*</span><input v-model="form.title" maxlength="120" required placeholder="例如：老客户服务回访"></label>
-      <label>通知形式<select v-model="form.channel" @change="changeChannel"><option v-for="(name,key) in channels" :value="key">{{name}}</option></select></label>
-      <label v-if="form.channel==='email'">推送接口<select v-model="form.interface_name" required><option value="">请选择已启用接口</option><option v-for="i in interfaces" :value="i.name">{{i.title||i.name}}</option></select><small v-if="!interfaces.length">系统没有可用接口，请先在原生通知设置中安装并启用。</small></label>
-      <div class="care-field"><label for="care-body">通知内容 <span class="required">*</span></label>
-        <div class="care-editor-tools"><button type="button" @mousedown.prevent="richCommand('bold')"><b>加粗</b></button><button type="button" @mousedown.prevent="richCommand('italic')"><i>斜体</i></button><button type="button" @mousedown.prevent="richCommand('insertUnorderedList')">列表</button><button type="button" @mousedown.prevent="addLink">链接</button><select v-model="selectedVariable" aria-label="选择内容变量"><option value="">插入变量</option><option v-for="v in availableVariables" :value="v.key">{{v.label}}</option></select><button type="button" @mousedown.prevent="insertVariable">插入</button></div>
-        <div id="care-body" ref="bodyEditor" class="care-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="通知内容" @input="syncBody" @paste="pasteText"></div><small>支持段落、列表、加粗、斜体和安全链接。预览与发送使用同一份清洗后的内容。</small>
+<div id="content" class="six-care-admin" v-cloak>
+ <com-config>
+  <t-card class="list-card-container" id="six-care-app">
+    <t-alert v-if="error" theme="error" :message="error" close @close="error=''"></t-alert>
+    <t-alert v-if="notice" theme="info" :message="notice" close @close="notice=''"></t-alert>
+    <t-tabs v-if="view==='rules'||view==='records'" :value="view" @change="selectTab">
+     <t-tab-panel value="rules" label="推送规则">
+      <div class="common-header top" style="flex-wrap:wrap;gap:12px">
+       <t-space break-line align="center">
+        <t-button v-if="allowed.manage" @click="newRule">新建推送</t-button>
+        <t-tag :theme="meta.live_delivery?'warning':'default'" variant="light">{{meta.live_delivery?'实际投递':'模拟投递'}}</t-tag>
+        <t-button v-if="allowed.manage" theme="default" :disabled="busy" @click="changeMode">切换为{{meta.live_delivery?'模拟投递':'实际投递'}}</t-button>
+       </t-space>
+       <t-space break-line size="small">
+        <t-input v-model="query.keywords" clearable placeholder="搜索通知标题" @enter="loadRules(1)" style="width:170px"></t-input>
+        <t-select v-model="query.channel" style="width:116px">
+         <t-option value="" label="全部渠道"></t-option><t-option v-for="(name,key) in channels" :key="key" :value="key" :label="name"></t-option>
+        </t-select>
+        <t-select v-model="query.status" style="width:116px">
+         <t-option value="" label="全部状态"></t-option><t-option v-for="s in ruleStates" :key="s" :value="s" :label="stateLabel(s)"></t-option>
+        </t-select>
+        <t-button @click="loadRules(1)">查询</t-button><t-button theme="default" @click="loadRules()">刷新</t-button>
+       </t-space>
       </div>
-    </section>
-    <section class="care-card"><h3>推送时间</h3><div class="care-grid">
-      <label>开始日期<input type="date" v-model="form.schedule.start_date" required></label><label>结束日期<input type="date" v-model="form.schedule.end_date" :min="form.schedule.start_date"></label>
-      <label>推送周期<select v-model="form.schedule.kind"><option v-for="(label,key) in kindLabels" :value="key">{{label}}</option></select></label><label>发送时间<input type="time" v-model="form.schedule.time" required></label>
-      <label>本批投递时限（分钟）<input type="number" v-model.number="form.schedule.dispatch_window_minutes" min="5" max="1440" required><small>从计划时间起计，超时尚未发送的消息会取消。</small></label>
-      <fieldset v-if="form.schedule.kind==='weekly'"><legend>每周发送日</legend><label v-for="day in weekdays" class="care-check"><input type="checkbox" v-model="form.schedule.weekdays" :value="day.value">{{day.label}}</label></fieldset>
-      <label v-if="form.schedule.kind==='monthly'">每月几号<input type="number" v-model.number="form.schedule.month_day" min="1" max="31"><small>当月无该日时取月末。</small></label>
-      <label v-if="form.schedule.kind==='interval'">间隔天数<input type="number" v-model.number="form.schedule.interval_days" min="1" max="365"><small>从开始日期起按日历天计算。</small></label>
-    </div><p class="care-muted">时区：{{form.schedule.timezone}}。计划时间后的本批投递时限内可以继续发送，超时跳过，不集中补发。</p></section>
-    <section class="care-card"><h3>推送目标</h3><p class="care-muted">不同条件同时满足；同一条件内多选任意匹配。未选择客户和产品条件时，目标为全部正常客户。</p>
-      <div class="care-grid">
-        <div class="care-field"><label>指定客户</label><div class="care-inline"><input v-model="clientSearch" @input="searchClients" placeholder="搜索客户名称或客户 ID" aria-label="搜索客户"><button type="button" @click="searchClients">搜索</button></div><select multiple v-model="form.filters.client_ids" size="5" aria-label="选择指定客户"><option v-for="c in clientOptions" :value="Number(c.id)">{{c.username||'未命名客户'}} (#{{c.id}})</option></select><small>多选可按住 Ctrl / Command；当前选中 {{form.filters.client_ids.length}} 位，未选表示不额外限定客户。</small><button v-if="form.filters.client_ids.length" type="button" @click="form.filters.client_ids=[]">清空客户限制</button></div>
-        <label>商品分组<select multiple v-model="form.filters.group_ids" size="5"><option v-for="g in meta.groups" :value="Number(g.id)">{{g.name}}</option></select><button type="button" @click="form.filters.group_ids=[]">清空分组限制</button></label>
-        <label>商品<select multiple v-model="form.filters.product_ids" size="5"><option v-for="p in meta.products" :value="Number(p.id)">{{p.name}}</option></select><button type="button" @click="form.filters.product_ids=[]">清空商品限制</button></label>
-        <label>商品模块接口<select multiple v-model="form.filters.module_names" size="5"><option v-for="m in meta.modules" :value="m.name">{{m.title}}</option></select><button type="button" @click="form.filters.module_names=[]">清空接口限制</button></label>
-        <label>注册开始日期<input type="date" v-model="form.filters.registered_from"></label><label>注册结束日期<input type="date" v-model="form.filters.registered_until"></label>
-        <label>至少未登录天数<input type="number" min="0" max="36500" v-model.number="form.filters.inactive_days"><small>0 表示不限制，未登录过的客户按注册时间计算。</small></label>
-        <div><label class="care-check"><input type="checkbox" v-model="form.filters.has_host">必须持有匹配产品</label><fieldset><legend>产品状态（有产品条件时生效）</legend><label v-for="s in hostStates" class="care-check"><input type="checkbox" v-model="form.filters.host_statuses" :value="s.value">{{s.label}}</label></fieldset></div>
+      <t-table row-key="id" :data="rules" :columns="ruleColumns" :loading="loading" hover>
+       <template #title="{row}">{{row.title}}<br><small>{{audienceSummary(row)}}</small></template>
+       <template #channel="{row}">{{channels[row.channel]}}<br><small>{{row.interface_name||'系统站内信'}}</small></template>
+       <template #cycle="{row}">{{kindLabels[row.schedule.kind]}}</template>
+       <template #next="{row}">{{formatTime(row.next_run_at)}}</template>
+       <template #status="{row}"><t-tag variant="light" :theme="row.status==='enabled'?'success':'default'">{{stateLabel(row.status)}}</t-tag><br>{{row.last_error || (row.last_run ? stateLabel(row.last_run.status) : '尚未执行')}}</template>
+       <template #op="{row}">
+        <t-button v-if="allowed.manage" theme="default" variant="text" @click="edit(row.id)">编辑</t-button>
+        <t-button v-if="allowed.view" theme="default" variant="text" @click="openPreview(row)">预览</t-button>
+        <t-button v-if="allowed.records" theme="default" variant="text" @click="showRuns(row)">记录</t-button>
+        <t-button v-if="allowed.manage" theme="default" variant="text" :disabled="busy" @click="toggle(row)">{{needsAuthorization(row)?'复核并保存':row.status==='enabled'?'停用':'启用'}}</t-button>
+        <t-button v-if="allowed.manage" theme="danger" variant="text" :disabled="busy" @click="removeRule(row)">删除</t-button>
+       </template>
+      </t-table>
+      <div class="bottom-box"><com-pagination v-if="ruleCount" :total="ruleCount" :page="query.page" :limit="query.limit" :page-size-options="[20]" @page-change="loadRules($event.current)"></com-pagination></div>
+     </t-tab-panel>
+     <t-tab-panel v-if="allowed.records" value="records" label="发送记录">
+      <div class="common-header top">
+       <t-space align="center">{{recordRule.title}}
+        <t-button v-if="recordRule.id" theme="default" @click="showRuns({id:0,title:'全部推送'})">查看全部</t-button>
+       </t-space>
+       <t-button theme="default" @click="loadRuns()">刷新记录</t-button>
       </div>
-      <fieldset><legend>发送粒度</legend><label class="care-check"><input type="radio" value="client" v-model="form.granularity">按客户：每周期每客户一条</label><label class="care-check"><input type="radio" value="host" v-model="form.granularity">按产品：每个匹配产品一条</label></fieldset><p class="care-muted">{{audienceSummary(form)}}；{{form.granularity==='client'?'多产品合并，不开放单个产品变量。':'同一客户可能收到多条消息，启用前请核对预计条数。'}}</p>
-    </section>
-    <section v-if="syntheticResult" class="care-card"><h3>合成样本测试（不发送）</h3><strong>{{syntheticResult.title}}</strong><div v-html="syntheticResult.body"></div></section>
-    <footer class="care-form-actions"><button type="button" :disabled="busy" @click="syntheticTest">合成样本测试</button><button type="button" :disabled="busy" @click="previewEditor">消息预览与名单</button><button type="submit" :disabled="busy">{{busy?'保存中…':'保存草稿'}}</button><button type="button" class="primary" :disabled="busy" @click="save(true)">保存并启用</button><button type="button" @click="backToRules" :disabled="busy">取消</button></footer>
-  </form>
-  <section v-if="view==='preview'" class="care-card">
-    <h3>推送预览</h3><button type="button" v-if="!previewData&&!previewLoading" @click="loadPreview()">重新读取</button><p v-if="previewLoading">正在计算名单与内容…</p><template v-if="previewData">
-      <div class="care-summary"><div><strong>{{previewData.total_clients}}</strong>目标客户</div><div><strong>{{previewData.total_messages}}</strong>预计消息</div><div><strong>{{previewData.eligible_messages}}</strong>可发送</div><div><strong>{{previewData.excluded_messages}}</strong>将跳过</div></div>
-      <p class="care-muted">计算于 {{formatTime(previewData.computed_at)}}；实际发送前再次检查通知偏好及资格。</p>
-      <p>接下来执行：{{previewData.next_times.map(formatTime).join('；')||'有效期内没有未来执行时间'}}</p>
-      <article class="care-message-preview"><h3>{{previewData.preview.title}}</h3><div v-html="previewData.preview.body"></div></article>
-      <div class="care-table-wrap"><table><thead><tr><th>客户</th><th>联系方式</th><th>匹配产品</th><th>发送判断</th><th>内容样本</th></tr></thead><tbody><tr v-for="(c,i) in previewData.list" :key="i"><td>{{c.username}} (#{{c.client_id}})</td><td>{{c.contact}}</td><td>{{c.host_name||(c.matched_product_count===null?'未限制产品':c.matched_product_count)}}</td><td>{{c.eligible?'可发送':c.reason}}</td><td><button type="button" @click="sample(c)">预览此客户</button></td></tr><tr v-if="!previewData.list.length"><td colspan="5">没有命中客户，以上内容使用示例变量。</td></tr></tbody></table></div>
-      <div class="care-pagination"><button type="button" :disabled="previewPage<=1||previewLoading" @click="loadPreview(null,previewPage-1)">上一页</button><span>{{previewPage}}</span><button type="button" :disabled="previewPage*20>=previewData.total_messages||previewLoading" @click="loadPreview(null,previewPage+1)">下一页</button></div>
-    </template><button type="button" v-if="previewFromEditor" @click="returnEditor">返回编辑</button>
-  </section>
-  <section v-if="view==='records'" class="care-card"><h3>{{recordRule.title}} · 发送记录</h3><button type="button" @click="loadRuns()">刷新记录</button><p v-if="recordsLoading">正在读取…</p>
-    <div class="care-table-wrap"><table><thead><tr><th>批次 / 规则</th><th>计划时间</th><th>状态</th><th>结果统计</th><th>操作</th></tr></thead><tbody><tr v-for="r in runs" :key="r.id"><td>#{{r.id}}<small>规则 #{{r.rule_id}}</small></td><td>{{formatTime(r.scheduled_at)}}</td><td>{{stateLabel(r.status)}}<small>{{r.reason}}</small></td><td>{{countsText(r.counts)}}</td><td><button type="button" @click="showDeliveries(r)">投递明细</button></td></tr><tr v-if="!runs.length"><td colspan="5">{{error?'读取失败，请重试。':'尚无执行批次'}}</td></tr></tbody></table></div>
-    <div class="care-pagination"><span>共 {{runCount}} 批</span><button type="button" :disabled="runPage<=1" @click="turnRuns(-1)">上一页</button><span>{{runPage}}</span><button type="button" :disabled="runPage*20>=runCount" @click="turnRuns(1)">下一页</button></div>
-    <template v-if="selectedRun"><h3>批次 #{{selectedRun.id}} · 投递明细</h3><p class="care-muted">接口已受理不等于已送达；结果未知不会自动重发。</p><div class="care-table-wrap"><table><thead><tr><th>客户</th><th>渠道地址</th><th>状态</th><th>原因</th><th>完成时间</th><th>站内信已读时间</th><th>操作</th></tr></thead><tbody><tr v-for="d in deliveries" :key="d.id"><td>{{d.username}} (#{{d.client_id}})</td><td>{{d.contact}}</td><td>{{stateLabel(d.status)}}</td><td>{{d.reason||'—'}}</td><td>{{formatTime(d.finished_at)}}</td><td>{{formatTime(d.read_at)}}</td><td><button type="button" v-if="allowed.retry&&d.status==='failed'&&Number(d.attempt)<3" :disabled="busy" @click="retry(d)">重试</button></td></tr></tbody></table></div><div class="care-pagination"><span>共 {{deliveryCount}} 条</span><button type="button" :disabled="deliveryPage<=1" @click="turnDeliveries(-1)">上一页</button><span>{{deliveryPage}}</span><button type="button" :disabled="deliveryPage*20>=deliveryCount" @click="turnDeliveries(1)">下一页</button></div></template>
-  </section>
-</div></div>
+      <t-table row-key="id" :data="runs" :columns="runColumns" :loading="recordsLoading" hover>
+       <template #batch="{row}">#{{row.id}} · 规则 #{{row.rule_id}}</template>
+       <template #time="{row}">{{formatTime(row.scheduled_at)}}</template>
+       <template #status="{row}">{{stateLabel(row.status)}} {{row.reason}}</template>
+       <template #counts="{row}">{{countsText(row.counts)}}</template>
+       <template #op="{row}"><t-button theme="default" variant="text" @click="showDeliveries(row)">投递明细</t-button></template>
+      </t-table>
+      <div class="bottom-box"><com-pagination v-if="runCount" :total="runCount" :page="runPage" :limit="20" :page-size-options="[20]" @page-change="loadRuns($event.current)"></com-pagination></div>
+      <template v-if="selectedRun">
+       <t-divider align="left">批次 #{{selectedRun.id}} · 投递明细</t-divider>
+       <t-alert message="接口受理后仍可能投递失败。系统不会自动重发结果未知的消息。"></t-alert>
+       <t-table row-key="id" :data="deliveries" :columns="deliveryColumns" hover>
+        <template #client="{row}">{{row.username}} (#{{row.client_id}})</template>
+        <template #status="{row}">{{stateLabel(row.status)}}</template>
+        <template #finished="{row}">{{formatTime(row.finished_at)}}</template>
+        <template #read="{row}">{{formatTime(row.read_at)}}</template>
+        <template #op="{row}"><t-button v-if="allowed.retry&&row.status==='failed'&&Number(row.attempt)<3" theme="default" variant="text" :disabled="busy" @click="retry(row)">重试</t-button></template>
+       </t-table>
+       <div class="bottom-box"><com-pagination v-if="deliveryCount" :total="deliveryCount" :page="deliveryPage" :limit="20" :page-size-options="[20]" @page-change="loadDeliveries($event.current)"></com-pagination></div>
+      </template>
+     </t-tab-panel>
+    </t-tabs>
+    <div v-else-if="view==='editor'" :inert="busy?'':null">
+     <div class="common-header top"><h3>{{form.id?'编辑推送':'新建推送'}}</h3><t-button theme="default" @click="backToRules">返回推送列表</t-button></div>
+     <t-form label-width="145px" style="max-width:900px" @submit="save(false)" prevent-submit-default>
+      <t-form-item label="通知标题" required-mark><t-input v-model="form.title" :maxlength="120" placeholder="例如，老客户服务回访"></t-input></t-form-item>
+      <t-form-item label="通知形式"><t-radio-group v-model="form.channel" @change="changeChannel"><t-radio v-for="(name,key) in channels" :key="key" :value="key">{{name}}</t-radio></t-radio-group></t-form-item>
+      <t-form-item v-if="form.channel==='email'" label="推送接口" required-mark><t-select v-model="form.interface_name" :placeholder="interfaces.length?'请选择已启用接口':'请先在通知设置中启用接口'"><t-option v-for="i in interfaces" :key="i.name" :value="i.name" :label="i.title||i.name"></t-option></t-select></t-form-item>
+      <t-form-item label="通知内容" required-mark>
+       <div style="width:100%">
+        <t-space break-line size="small">
+         <t-button theme="default" @mousedown.native.prevent="richCommand('bold')">加粗</t-button>
+         <t-button theme="default" @mousedown.native.prevent="richCommand('italic')">斜体</t-button>
+         <t-button theme="default" @mousedown.native.prevent="richCommand('insertUnorderedList')">列表</t-button>
+         <t-button theme="default" @mousedown.native.prevent="addLink">链接</t-button>
+         <t-select v-model="selectedVariable" placeholder="选择内容变量" style="width:180px"><t-option v-for="v in availableVariables" :key="v.key" :value="v.key" :label="v.label"></t-option></t-select>
+         <t-button theme="default" @mousedown.native.prevent="insertVariable">插入</t-button>
+        </t-space>
+        <div id="care-body" ref="bodyEditor" style="min-height:150px;border:1px solid var(--td-border-level-2-color,#dcdcdc);padding:12px;margin-top:8px;overflow-wrap:anywhere" contenteditable="true" role="textbox" aria-multiline="true" aria-label="通知内容" @input="syncBody" @paste="pasteText"></div>
+       </div>
+      </t-form-item>
+      <t-divider align="left">推送时间 · {{form.schedule.timezone}}</t-divider>
+      <t-form-item label="有效期"><t-space><t-date-picker v-model="form.schedule.start_date" :clearable="false"></t-date-picker><t-date-picker v-model="form.schedule.end_date" clearable placeholder="结束日期（选填）"></t-date-picker></t-space></t-form-item>
+      <t-form-item label="推送周期"><t-space><t-select v-model="form.schedule.kind"><t-option v-for="(label,key) in kindLabels" :key="key" :value="key" :label="label"></t-option></t-select><t-time-picker v-model="form.schedule.time" format="HH:mm" :clearable="false"></t-time-picker></t-space></t-form-item>
+      <t-form-item label="投递时限（分钟）" help="从计划时间起计，超时后取消尚未发送的消息。"><t-input-number v-model="form.schedule.dispatch_window_minutes" :min="5" :max="1440"></t-input-number></t-form-item>
+      <t-form-item v-if="form.schedule.kind==='weekly'" label="每周发送日"><t-checkbox-group v-model="form.schedule.weekdays" :options="weekdays"></t-checkbox-group></t-form-item>
+      <t-form-item v-if="form.schedule.kind==='monthly'" label="每月几号" help="当月无该日时取月末。"><t-input-number v-model="form.schedule.month_day" :min="1" :max="31"></t-input-number></t-form-item>
+      <t-form-item v-if="form.schedule.kind==='interval'" label="间隔天数"><t-input-number v-model="form.schedule.interval_days" :min="1" :max="365"></t-input-number></t-form-item>
+      <t-divider align="left">推送目标</t-divider>
+      <t-alert message="不同条件须同时满足，同一条件可多选。未指定客户和产品条件时面向全部正常客户。"></t-alert>
+      <t-form-item label="指定客户"><t-select multiple clearable filterable v-model="form.filters.client_ids" :filter="remoteFilter" @search="clientLookup" placeholder="按名称或 ID 搜索客户"><t-option v-for="c in clientOptions" :key="c.id" :value="Number(c.id)" :label="(c.username||'未命名客户')+' (#'+c.id+')'"></t-option></t-select></t-form-item>
+      <t-form-item label="商品分组"><t-select multiple clearable filterable v-model="form.filters.group_ids"><t-option v-for="g in meta.groups" :key="g.id" :value="Number(g.id)" :label="g.name+' #'+g.id"></t-option></t-select></t-form-item>
+      <t-form-item label="商品"><t-select multiple clearable filterable v-model="form.filters.product_ids"><t-option v-for="p in meta.products" :key="p.id" :value="Number(p.id)" :label="p.name+' #'+p.id"></t-option></t-select></t-form-item>
+      <t-form-item label="商品模块接口"><t-select multiple clearable filterable v-model="form.filters.module_names"><t-option v-for="m in meta.modules" :key="m.name" :value="m.name" :label="m.title"></t-option></t-select></t-form-item>
+      <t-form-item label="注册日期"><t-space><t-date-picker v-model="form.filters.registered_from" clearable placeholder="开始日期"></t-date-picker><t-date-picker v-model="form.filters.registered_until" clearable placeholder="结束日期"></t-date-picker></t-space></t-form-item>
+      <t-form-item label="至少未登录天数" help="0 表示不限制。未登录过的客户按注册时间计算。"><t-input-number v-model="form.filters.inactive_days" :min="0" :max="36500"></t-input-number></t-form-item>
+      <t-form-item label="持有产品"><t-checkbox v-model="form.filters.has_host">必须持有匹配产品</t-checkbox></t-form-item>
+      <t-form-item label="产品状态" :help="needsHost(form)?'只发送给持有匹配状态产品的客户。':'未限定产品。单独选择状态不会筛除无产品客户，请先勾选必须持有匹配产品。'"><t-checkbox-group v-model="form.filters.host_statuses" :options="hostStates"></t-checkbox-group></t-form-item>
+      <t-form-item label="发送方式"><t-radio-group v-model="form.granularity"><t-radio value="client">每周期每客户一条</t-radio><t-radio value="host">每个匹配产品一条</t-radio></t-radio-group></t-form-item>
+      <t-alert :theme="meta.live_delivery?'warning':'info'" :message="deliverySummary(form)+(form.granularity==='host'?'，同一客户可能收到多条消息。':'，同一客户的多个产品合并发送。')"></t-alert>
+      <div v-if="syntheticResult"><t-divider align="left">合成样本测试（不发送）</t-divider><strong>{{syntheticResult.title}}</strong><div v-html="syntheticResult.body"></div></div>
+      <div class="common-header top"><t-space break-line>
+       <t-button theme="default" @click="syntheticTest">合成样本测试</t-button>
+       <t-button theme="default" @click="previewEditor">消息预览与名单</t-button>
+       <t-button theme="default" @click="save(false)">保存草稿</t-button>
+       <t-button :loading="busy" @click="save(true)">保存并启用</t-button>
+       <t-button theme="default" @click="backToRules">取消</t-button>
+      </t-space></div>
+     </t-form>
+    </div>
+    <div v-else-if="view==='preview'">
+     <div class="common-header top"><h3>推送预览</h3><t-button theme="default" @click="previewFromEditor?returnEditor():backToRules()">{{previewFromEditor?'返回编辑':'返回推送列表'}}</t-button></div>
+     <t-button v-if="!previewData&&!previewLoading" @click="loadPreview()">重新读取</t-button>
+     <p v-if="previewLoading">正在计算名单与内容…</p>
+     <template v-if="previewData">
+      <t-alert :message="'目标客户 '+previewData.total_clients+' 人，预计 '+previewData.total_messages+' 条，可发送 '+previewData.eligible_messages+' 条，跳过 '+previewData.excluded_messages+' 条。'"></t-alert>
+      <p v-if="previewRule">{{deliverySummary(previewRule)}}</p>
+      <p>计算于 {{formatTime(previewData.computed_at)}}，实际发送前会再次检查通知偏好及资格。</p>
+      <p>下次执行 {{previewData.next_times.map(formatTime).join('、')||'有效期内没有未来执行时间'}}</p>
+      <t-divider align="left">{{previewData.preview.title}}</t-divider><div v-html="previewData.preview.body"></div>
+      <t-table row-key="previewId" :data="previewData.list" :columns="previewColumns" :loading="previewLoading" hover>
+       <template #client="{row}">{{row.username}} (#{{row.client_id}})</template>
+       <template #product="{row}">{{row.host_name||(row.matched_product_count===null?'未限制产品':row.matched_product_count)}}</template>
+       <template #eligible="{row}">{{row.eligible?'可发送':row.reason}}</template>
+       <template #op="{row}"><t-button theme="default" variant="text" @click="sample(row)">预览此客户</t-button></template>
+      </t-table>
+      <div class="bottom-box"><com-pagination v-if="previewData.total_messages" :total="Number(previewData.total_messages)" :page="previewPage" :limit="20" :page-size-options="[20]" @page-change="loadPreview(null,$event.current)"></com-pagination></div>
+     </template>
+    </div>
+  </t-card>
+  <t-dialog header="插入链接" :visible.sync="linkVisible" :close-on-overlay-click="false" @confirm="applyLink">
+    <t-input v-model="linkUrl" placeholder="https://、http:// 或 mailto:" @enter="applyLink"></t-input>
+    <t-alert v-if="linkError" :message="linkError" theme="error"></t-alert>
+  </t-dialog>
+  <t-dialog :visible="!!question" :header="questionTitle" :close-on-overlay-click="false" @confirm="answer(true)" @close="answer(false)" @cancel="answer(false)"><div style="white-space:pre-line">{{question}}</div></t-dialog>
+ </com-config>
+</div>
 <script defer src="/plugins/addon/six_client_care/template/admin/js/index.js?v=1.0.0"></script>

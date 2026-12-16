@@ -2,7 +2,7 @@
 
 按注册时间、活跃度或购买的商品筛选客户，定时发送站内信和邮件。发送前可以预览收件人名单。
 
-[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
+[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
 
 ## 首次安装
 
@@ -44,3 +44,5 @@
 先暂停发送规则，确认哪些消息已提交、哪些还在发送。发送中的任务会阻止卸载。卸载会取消待发送任务，并保留规则和历史记录。
 
 确认处理完毕并备份后，到「应用列表」找到「用户关怀」，先停用。确实不再使用时再点「卸载」。
+
+编辑、预览和启用时均显示投递模式和目标范围。只有勾选必须持有匹配产品、选择商品或分组或模块、按产品发送时，产品状态才参与筛选。按产品发送可能让同一客户收到多条消息。
