@@ -2,7 +2,7 @@
 
 按注册时间、活跃度或购买的商品筛选客户，定时发送站内信和邮件。发送前可以预览收件人名单。
 
-[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
+[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
 
 ## 首次安装
 

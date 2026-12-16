@@ -6,8 +6,8 @@
 
 ## 首次安装
 
-下载 [six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/six_client_care-1.0.0.zip) 和 [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/SHA256SUMS.txt)。校验后解压到 `public/plugins/`，保留包内目录层级。确认 `public/plugins/addon/six_client_care/SixClientCare.php` 存在。
+下载 [six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip) 和 [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/SHA256SUMS.txt)。校验后解压到 `public/plugins/`，保留包内目录层级。确认 `public/plugins/addon/six_client_care/SixClientCare.php` 存在。
 
 适用于 V10 10.7.5。新装后默认「模拟投递」，只生成记录，不会真的发消息。
 
-[安装及使用说明](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/INSTALLATION.md)
+[安装及使用说明](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/INSTALLATION.md)

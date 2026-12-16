@@ -1,10 +1,12 @@
 # 智简魔方 V10 · 用户关怀
 
-按注册时间、活跃度或购买的商品筛选客户，定时发送站内信和邮件。发送前可以预览收件人名单。
+给刚注册的客户发使用指引，或只提醒购买了某款产品的客户。按注册时间、活跃情况和已购商品筛选，发送前可预览名单。支持定时站内信与邮件。新装默认模拟投递，只生成记录。切换到实际投递后，仅新建批次会发送。请先配置计划任务和发信服务，确认收件人同意后再发送。
 
-**[下载用户关怀 1.0.0 安装包（ZIP）](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0/six_client_care-1.0.0.zip)**　[详细安装说明](docs/INSTALLATION.md)　[版本说明](docs/RELEASE-1.0.0.md)
+适用于智简魔方业务系统 V10 10.7.5 全新安装。已有同名插件请勿直接覆盖。
 
-适用于 V10 10.7.5。新装后默认「模拟投递」，只生成记录，不会真的发消息。
+**[下载 GitHub 安装包 1.0.0-r2（ZIP）](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip)** · [智简魔方应用市场（审核通过后可下载）](https://my.idcsmart.com/shop/shop_detail.html?id=2818) · [安装说明](docs/INSTALLATION.md) · [提交问题](https://github.com/006IDC/zjmf-v10-client-care/issues/new) · [官网](https://www.006idc.cn/)
+
+本包适用于 V10 10.7.5 全新安装。r2 是本次发行批次，系统内版本号仍为 1.0.0。已有同名插件请勿直接覆盖。
 
 ## 第一次安装
 
