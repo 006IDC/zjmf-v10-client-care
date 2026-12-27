@@ -50,3 +50,7 @@
 编辑、预览和启用时均显示投递模式和目标范围。只有勾选必须持有匹配产品、选择商品或分组或模块、按产品发送时，产品状态才参与筛选。按产品发送可能让同一客户收到多条消息。
 
 先用 `SHA256SUMS.txt` 校验 ZIP，再解压至 `public/plugins/`，检查 `public/plugins/addon/six_client_care/` 下的入口文件。
+
+## 计划任务核对
+
+本插件由宿主 `cron/cron.php` 调度，使用全局队列 `cron/task.php`。文件名相似的 `cron/task_client_care.php` 属于另一款插件。先以模拟批次核对记录和名单，再确认投递方式。切回模拟后，尚未发出的旧批次保持模拟状态。
