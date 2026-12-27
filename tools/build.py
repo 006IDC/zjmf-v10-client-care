@@ -36,7 +36,7 @@ def main():
             or assets['extract_to'] != 'public/plugins/'
             or assets['install_directory'] != 'public/plugins/addon/six_client_care'):
         raise SystemExit('Incorrect installer or installation path')
-    for doc in ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/RELEASE-'+tag[1:]+'.md']:
+    for doc in ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/RELEASE-'+release_tag[1:]+'.md']:
         if not git(root, 'show', commit + ':' + doc).strip():
             raise SystemExit('Empty ' + doc)
     if assets.get('published', True) is False:

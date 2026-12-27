@@ -1,6 +1,6 @@
 # 用户关怀 1.0.1 安装与使用
 
-[下载安装包](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/six_client_care-1.0.1.zip) · [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/SHA256SUMS.txt) · [应用市场](https://my.idcsmart.com/shop/shop_detail.html?id=2818)
+[下载安装包](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1-r2/six_client_care-1.0.1.zip) · [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1-r2/SHA256SUMS.txt) · [应用市场](https://my.idcsmart.com/shop/shop_detail.html?id=2818)
 
 适用于智简魔方 V10 10.7.5 默认模板。全新安装时，将安装包中的 `addon` 目录解压到 `public/plugins/`，确认插件位于 `public/plugins/addon/six_client_care/`。
 
