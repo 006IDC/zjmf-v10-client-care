@@ -39,7 +39,10 @@ def main():
     for doc in ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/RELEASE-'+tag[1:]+'.md']:
         if not git(root, 'show', commit + ':' + doc).strip():
             raise SystemExit('Empty ' + doc)
-    if not assets['prerelease']:
+    if assets.get('published', True) is False:
+        if os.getenv('GITHUB_REF_TYPE') == 'tag':
+            raise SystemExit('Internal candidate cannot be published')
+    elif not assets['prerelease']:
         link = f'https://github.com/006IDC/zjmf-v10-client-care/releases/download/{release_tag}/{installer}'
         for doc in ['README.md', 'docs/INSTALLATION.md']:
             if link.encode() not in git(root, 'show', commit + ':' + doc):

@@ -13,6 +13,10 @@ for name in ["README.md", "docs/INSTALLATION.md", f"docs/RELEASE-{tag[1:]}.md"]:
     required = [base + meta["installer"], "10.7.5", "全新安装", "请勿直接覆盖"]
     if name != "README.md":
         required.extend([base + meta["checksum_file"], meta["extract_to"], meta["install_directory"] + "/"])
+    if meta.get("published", True) is False:
+        if "/releases/download/" in text or "内部验收" not in text:
+            raise SystemExit(f"{name} must identify the internal installer without public downloads")
+        required = [value[len(base):] if value.startswith(base) else value for value in required]
     for value in required:
         if value not in text:
             raise SystemExit(f"{name} missing {value}")

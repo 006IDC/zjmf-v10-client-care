@@ -218,6 +218,11 @@ namespace {
     check($status($liveEmail) === 'accepted' && count(EmailLogic::$messages) === 1 &&
         EmailLogic::$messages[0]['email'] === 'ada@example.invalid' && count(EmailLogModel::$rows) === 1,
         'synthetic mail driver receives the intended frozen message exactly once');
+    $log = EmailLogModel::$rows[0];
+    $sent = EmailLogic::$messages[0];
+    check($log['to'] === 'a***@example.invalid' && $log['message'] === '' &&
+        $log['subject'] !== $sent['subject'] && $log['status'] === 1 && $log['rel_id'] === 101,
+        'native mail log must not retain the original recipient or message content');
     $interruptedEmail = $queue($email);
     Db::name('addon_six_client_care_delivery')->where('id',$interruptedEmail)
         ->update(['status'=>'sending','lease_until'=>time()-1]);

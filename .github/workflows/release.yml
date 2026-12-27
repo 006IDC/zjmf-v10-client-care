@@ -38,6 +38,8 @@ jobs:
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/domain.php
           php tests/delivery.php
+          php tests/recipient_recheck.php
+          php tests/snapshot_recheck.php
           php tests/queue_backlog.php
           php tests/uninstall_guard.php
       - name: Test JavaScript and verify the installer and versioned assets

@@ -1,16 +1,20 @@
 # 智简魔方 V10 · 用户关怀
 
+> 1.0.1 版。发送前重新核对订阅、收件地址和产品信息，发生变化时跳过投递并记录原因。新写入的宿主邮件日志隐藏原始地址、标题、正文和上游错误，已有记录保持不变。
+
 给刚注册的客户发使用指引，或只提醒购买了某款产品的客户。按注册时间、活跃情况和已购商品筛选，发送前可预览名单。支持定时站内信与邮件。新装默认模拟投递，只生成记录。切换到实际投递后，仅新建批次会发送。请先配置计划任务和发信服务，确认收件人同意后再发送。
 
 适用于智简魔方业务系统 V10 10.7.5 全新安装。已有同名插件请勿直接覆盖。
 
-**[下载 GitHub 安装包 1.0.0-r2（ZIP）](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip)** · [智简魔方应用市场（审核通过后可下载）](https://my.idcsmart.com/shop/shop_detail.html?id=2818) · [安装说明](docs/INSTALLATION.md) · [提交问题](https://github.com/006IDC/zjmf-v10-client-care/issues/new) · [官网](https://www.006idc.cn/)
+[下载安装包](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/six_client_care-1.0.1.zip) · [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/SHA256SUMS.txt) · [应用市场](https://my.idcsmart.com/shop/shop_detail.html?id=2818)
 
-本包适用于 V10 10.7.5 全新安装。r2 是本次发行批次，系统内版本号仍为 1.0.0。已有同名插件请勿直接覆盖。
+已安装其他版本的站点请勿直接覆盖。升级前暂停相关任务，备份站点文件、数据库和队列，在副本验证同标识 1.0.0 r2 的本地升级。恢复时使用同一时间点的备份，刷新缓存并核对记录后再恢复任务。 恢复投递前先核对发送记录，避免重复通知。
+
+先在隔离站全新安装。已安装同名版本的站点请先备份，在副本验证升级和恢复。
 
 ## 第一次安装
 
-1. 点上面的下载链接，解压 `six_client_care-1.0.0.zip`。如果从 GitHub 发行页下载，选同名文件，跳过 GitHub 自动生成的 Source code 压缩包。
+1. 解压随附的 `six_client_care-1.0.1.zip`。
 2. 找到解压后的 `addon/six_client_care`，只把 **`six_client_care` 这个文件夹** 上传到V10 网站根目录下的 `public/plugins/addon/` 下。
 3. 打开 V10 后台的「应用列表」，找到「用户关怀」，点击「安装」，再确认已启用。
 

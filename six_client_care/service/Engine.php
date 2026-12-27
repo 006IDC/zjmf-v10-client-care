@@ -187,6 +187,29 @@ class Engine
         Db::name('addon_six_client_care_delivery')->where('id',$id)->where('attempt',$attempt)->where('status','sending')
             ->update(['status'=>$status,'reason'=>mb_substr($reason,0,500),'lease_until'=>0,'finished_at'=>time()]);
     }
+    // Keep the reviewed batch text. Never deliver product data that no longer matches.
+    private function snapshotMismatch(array $rule,array $delivery,array $client): string
+    {
+        $used=Content::variables($rule['title'].' '.$rule['body']);
+        $keys=array_intersect($used,['product_id','product_name','product_due_time','matched_product_count']);
+        if(!$keys && !$delivery['host_id']) return '';
+        $hosts=Audience::hosts($rule,(int)$client['id']);
+        $host=null;
+        if($delivery['host_id']) {
+            foreach($hosts as $row) {
+                if((int)$row['id']===(int)$delivery['host_id']) { $host=$row; break; }
+            }
+            if(!$host) return '发送前产品已不满足筛选条件';
+        }
+        $current=Audience::variables($client,$host,count($hosts));
+        $saved=json_decode($delivery['template_vars'],true);
+        foreach($keys as $key) {
+            if(!isset($saved[$key],$current[$key]) || (string)$current[$key]!== (string)$saved[$key]) {
+                return '消息中的产品信息已变化，请核对后重新生成';
+            }
+        }
+        return '';
+    }
     public function deliver(int $id,int $attempt): void
     {
         if(!$id) return;
@@ -225,8 +248,8 @@ class Engine
             }
             // External hooks may outlive the claim. Recheck under the same locks
             // as inbox delivery, then release them before calling the provider.
-            $commit=function()use($id,$attempt,$d,$run,$r){
-                return Db::transaction(function()use($id,$attempt,$d,$run,$r){
+            $commit=function()use($id,$attempt,$d,$run,$r,$c){
+                return Db::transaction(function()use($id,$attempt,$d,$run,$r,$c){
                     Db::name('addon_six_client_care_rule')->where('id',$run['rule_id'])->lock(true)->find();
                     // Commit dispatch against the current mode and frozen run snapshot.
                     $live=Catalog::liveDelivery(true);
@@ -235,6 +258,17 @@ class Engine
                     if(!$this->validRule($run)) {$this->state($id,'cancelled','发送前规则已停用',$attempt);return false;}
                     Authorization::context($r);
                     if(!Audience::clientMatches($r,(int)$d['client_id'],time())) {$this->state($id,'skipped','发送前客户已不满足授权及人群条件',$attempt);return false;}
+                    $latest=Db::name('client')->where('id',$d['client_id'])
+                        ->field('id,username,status,company,email,receive_email,create_time,last_login_time')->lock(true)->find();
+                    $reason=$latest?Catalog::recipient($latest,$r):'客户已不存在';
+                    if(!$reason && $r['channel']==='email' && $latest['email']!==$c['email']) {
+                        $reason='发送前收件邮箱已变更';
+                    }
+                    if(!$reason) $reason=$this->snapshotMismatch($r,$d,$latest);
+                    if($reason) {
+                        $this->state($id,'skipped',$reason,$attempt);
+                        return false;
+                    }
                     // The lease sweep and dispatch must agree on who owns this attempt.
                     $claim=Db::name('addon_six_client_care_delivery')->where('id',$id)
                         ->where('attempt',$attempt)->where('status','sending')->lock(true)->find();

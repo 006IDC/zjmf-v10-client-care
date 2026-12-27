@@ -54,14 +54,14 @@ final class NativeNotice
         $accepted = (int) ($result['status'] ?? 0) === 200;
         (new EmailLogModel())->createEmailLog([
             'status' => $accepted ? 1 : 0,
-            'fail_reason' => $accepted ? '' : (string) ($result['msg'] ?? '接口未确认受理'),
+            'fail_reason' => $accepted ? '' : '接口未确认受理，请核对投递记录',
             'rel_id' => $clientId,
             'type' => 'client',
             'ip' => '',
             'port' => '',
-            'subject' => $result['data']['subject'] ?? $data['subject'],
-            'message' => $result['data']['message'] ?? $data['message'],
-            'to' => $data['email'],
+            'subject' => '用户关怀',
+            'message' => '',
+            'to' => Catalog::masked(['email' => $data['email']], 'email'),
         ]);
     }
 }

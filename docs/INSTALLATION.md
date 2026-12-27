@@ -1,8 +1,14 @@
-# 用户关怀 1.0.0 安装与使用
+# 用户关怀 1.0.1 安装与使用
+
+[下载安装包](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/six_client_care-1.0.1.zip) · [SHA-256 校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.1/SHA256SUMS.txt) · [应用市场](https://my.idcsmart.com/shop/shop_detail.html?id=2818)
+
+适用于智简魔方 V10 10.7.5 默认模板。全新安装时，将安装包中的 `addon` 目录解压到 `public/plugins/`，确认插件位于 `public/plugins/addon/six_client_care/`。
+
+已安装其他版本的站点请勿直接覆盖。升级前暂停相关任务，备份站点文件、数据库和队列，在副本验证同标识 1.0.0 r2 的本地升级。恢复时使用同一时间点的备份，刷新缓存并核对记录后再恢复任务。 恢复投递前先核对发送记录，避免重复通知。
 
 按注册时间、活跃度或购买的商品筛选客户，定时发送站内信和邮件。发送前可以预览收件人名单。
 
-[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
+[适用环境](COMPATIBILITY.md)
 
 ## 首次安装
 
@@ -10,7 +16,7 @@
 
 给操作员分配「管理推送规则」和「查看发送记录」权限。确保 V10 每分钟的计划任务和队列都在运行。PHP 需要 DOM、mbstring 和 PDO MySQL。
 
-1. 下载上面的 ZIP。要核对文件是否完整，可以计算 ZIP 的 SHA-256，和校验文件中对应的值比较。如果不同，请重新下载。
+1. 对照制品清单核对随附 ZIP 的 SHA-256。摘要不一致请停止安装。
 2. 在电脑上解压，打开 `addon` 文件夹，找到 `six_client_care`。
 3. 用服务器面板的文件管理器或 SFTP 打开 V10 网站根目录。这里应能看到 `config.php`、`vendor` 和 `public`。
 4. 进入 `public/plugins/addon/`，上传整个 `six_client_care` 文件夹。上传后应能找到下面这个文件。
@@ -46,3 +52,13 @@
 确认处理完毕并备份后，到「应用列表」找到「用户关怀」，先停用。确实不再使用时再点「卸载」。
 
 编辑、预览和启用时均显示投递模式和目标范围。只有勾选必须持有匹配产品、选择商品或分组或模块、按产品发送时，产品状态才参与筛选。按产品发送可能让同一客户收到多条消息。
+
+先用 `SHA256SUMS.txt` 校验 ZIP，再解压至 `public/plugins/`，检查 `public/plugins/addon/six_client_care/` 下的入口文件。
+
+## 计划任务核对
+
+本插件由宿主 `cron/cron.php` 调度，使用全局队列 `cron/task.php`。文件名相似的 `cron/task_client_care.php` 属于另一款插件。先以模拟批次核对记录和名单，再确认投递方式。切回模拟后，尚未发出的旧批次保持模拟状态。
+
+## 邮件记录
+
+本版本新写入的宿主邮件日志只显示“用户关怀”、掩码地址和结果。请在关怀发送记录中按批次核对。若结果未知，先向邮件服务商确认，避免重复投递。旧日志不作追溯修改。
