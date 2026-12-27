@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/plugins/addon/six_client_care/template/clientarea/pc/default/css/index.css?v=1.0.0">
+<link rel="stylesheet" href="/plugins/addon/six_client_care/template/clientarea/pc/default/css/index.css?v=1.0.1">
 </head>
 <body>
 <div id="six-care-inbox" class="care-shell" v-cloak>
@@ -13,4 +13,4 @@
   </template>
   <article v-else><div class="care-bar"><button @click="message=null;load()">返回消息列表</button><button :disabled="busy" @click="remove(message)">删除此消息</button></div><h3>{{message.title}}</h3><time>{{formatTime(message.created_at)}}</time><div class="care-message-body" v-html="message.body"></div></article>
 </div></el-main></el-container></el-container></div>
-<script defer src="/plugins/addon/six_client_care/template/clientarea/pc/default/js/index.js?v=1.0.0"></script>
+<script defer src="/plugins/addon/six_client_care/template/clientarea/pc/default/js/index.js?v=1.0.1"></script>
