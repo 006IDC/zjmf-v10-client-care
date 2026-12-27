@@ -1,10 +1,10 @@
-> 内部验收 1.0.1 使用随附的 `six_client_care-1.0.1.zip`，仅在 10.7.5 默认模板隔离站试用。下方下载链接指向已发布旧版。
+> 内部验收 1.0.1 使用随附的 `six_client_care-1.0.1.zip`，仅在 10.7.5 默认模板隔离站试用。
 
-# 用户关怀 1.0.0 安装与使用
+# 用户关怀 1.0.1 安装与使用
 
 按注册时间、活跃度或购买的商品筛选客户，定时发送站内信和邮件。发送前可以预览收件人名单。
 
-[下载 six_client_care-1.0.0.zip](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/six_client_care-1.0.0.zip) · [下载校验文件](https://github.com/006IDC/zjmf-v10-client-care/releases/download/v1.0.0-r2/SHA256SUMS.txt) · [适用环境](COMPATIBILITY.md)
+[适用环境](COMPATIBILITY.md)
 
 ## 首次安装
 
@@ -12,7 +12,7 @@
 
 给操作员分配「管理推送规则」和「查看发送记录」权限。确保 V10 每分钟的计划任务和队列都在运行。PHP 需要 DOM、mbstring 和 PDO MySQL。
 
-1. 下载上面的 ZIP。要核对文件是否完整，可以计算 ZIP 的 SHA-256，和校验文件中对应的值比较。如果不同，请重新下载。
+1. 对照制品清单核对随附 ZIP 的 SHA-256。摘要不一致请停止安装。
 2. 在电脑上解压，打开 `addon` 文件夹，找到 `six_client_care`。
 3. 用服务器面板的文件管理器或 SFTP 打开 V10 网站根目录。这里应能看到 `config.php`、`vendor` 和 `public`。
 4. 进入 `public/plugins/addon/`，上传整个 `six_client_care` 文件夹。上传后应能找到下面这个文件。

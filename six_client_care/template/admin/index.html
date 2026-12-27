@@ -1,3 +1,36 @@
+<style>
+@media (max-width: 720px) {
+  .six-care-admin #six-care-app { width: 100%; min-width: 0; box-sizing: border-box; }
+  .six-care-admin #six-care-app .t-card__body { padding: 16px; min-width: 0; }
+  #six-care-app .t-form__item { display: block; }
+  #six-care-app .t-form__label { float: none; display: block; width: auto !important; text-align: left; padding: 0; }
+  #six-care-app .t-form__controls { margin-left: 0 !important; min-width: 0; }
+  #six-care-app .t-form__controls-content,
+  #six-care-app .t-space, #six-care-app .t-radio-group, #six-care-app .t-checkbox-group {
+    max-width: 100%; min-width: 0; flex-wrap: wrap; row-gap: 8px;
+  }
+  #six-care-app .t-space-item, #six-care-app .t-select__wrap,
+  #six-care-app .t-date-picker, #six-care-app .t-time-picker { min-width: 0; max-width: 100%; }
+  #six-care-app .common-header { flex-wrap: wrap; gap: 8px; }
+  #six-care-app .t-form__help, #six-care-app .t-alert__message { overflow-wrap: anywhere; white-space: normal; }
+}
+@media (max-width: 720px) {
+  .six-care-admin#content, .six-care-admin .list-card-container, .six-care-admin .t-tabs,
+  .six-care-admin .t-tabs__content, .six-care-admin .t-tab-panel, .six-care-admin .t-card__body {
+    min-width: 0; max-width: 100%; box-sizing: border-box;
+  }
+  .six-care-admin#content { width: 100%; }
+  .six-care-admin .t-card__body { padding: 12px; }
+  .six-care-admin .t-tabs__nav, .six-care-admin .t-table, .six-care-admin .t-table__content,
+  .six-care-admin .bottom-box, .six-care-admin .t-tabs__content {
+    max-width: 100%; overflow-x: auto;
+  }
+  .six-care-admin .common-header, .six-care-admin .t-space { flex-wrap: wrap; gap: 8px; max-width: 100%; }
+  body:has(.six-care-admin) .t-dialog { max-width: calc(100vw - 24px); box-sizing: border-box; padding: 16px; }
+  body:has(.six-care-admin) .t-dialog__body { max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; }
+  body:has(.six-care-admin) .t-dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+}
+</style>
 <div id="content" class="six-care-admin" v-cloak>
  <com-config>
   <t-card class="list-card-container" id="six-care-app">
@@ -87,8 +120,8 @@
        </div>
       </t-form-item>
       <t-divider align="left">推送时间 · {{form.schedule.timezone}}</t-divider>
-      <t-form-item label="有效期"><t-space><t-date-picker v-model="form.schedule.start_date" :clearable="false"></t-date-picker><t-date-picker v-model="form.schedule.end_date" clearable placeholder="结束日期（选填）"></t-date-picker></t-space></t-form-item>
-      <t-form-item label="推送周期"><t-space><t-select v-model="form.schedule.kind"><t-option v-for="(label,key) in kindLabels" :key="key" :value="key" :label="label"></t-option></t-select><t-time-picker v-model="form.schedule.time" format="HH:mm" :clearable="false"></t-time-picker></t-space></t-form-item>
+      <t-form-item label="有效期"><t-space break-line><t-date-picker v-model="form.schedule.start_date" :clearable="false"></t-date-picker><t-date-picker v-model="form.schedule.end_date" clearable placeholder="结束日期（选填）"></t-date-picker></t-space></t-form-item>
+      <t-form-item label="推送周期"><t-space break-line><t-select v-model="form.schedule.kind"><t-option v-for="(label,key) in kindLabels" :key="key" :value="key" :label="label"></t-option></t-select><t-time-picker v-model="form.schedule.time" format="HH:mm" :clearable="false"></t-time-picker></t-space></t-form-item>
       <t-form-item label="投递时限（分钟）" help="从计划时间起计，超时后取消尚未发送的消息。"><t-input-number v-model="form.schedule.dispatch_window_minutes" :min="5" :max="1440"></t-input-number></t-form-item>
       <t-form-item v-if="form.schedule.kind==='weekly'" label="每周发送日"><t-checkbox-group v-model="form.schedule.weekdays" :options="weekdays"></t-checkbox-group></t-form-item>
       <t-form-item v-if="form.schedule.kind==='monthly'" label="每月几号" help="当月无该日时取月末。"><t-input-number v-model="form.schedule.month_day" :min="1" :max="31"></t-input-number></t-form-item>
@@ -99,7 +132,7 @@
       <t-form-item label="商品分组"><t-select multiple clearable filterable v-model="form.filters.group_ids"><t-option v-for="g in meta.groups" :key="g.id" :value="Number(g.id)" :label="g.name+' #'+g.id"></t-option></t-select></t-form-item>
       <t-form-item label="商品"><t-select multiple clearable filterable v-model="form.filters.product_ids"><t-option v-for="p in meta.products" :key="p.id" :value="Number(p.id)" :label="p.name+' #'+p.id"></t-option></t-select></t-form-item>
       <t-form-item label="商品模块接口"><t-select multiple clearable filterable v-model="form.filters.module_names"><t-option v-for="m in meta.modules" :key="m.name" :value="m.name" :label="m.title"></t-option></t-select></t-form-item>
-      <t-form-item label="注册日期"><t-space><t-date-picker v-model="form.filters.registered_from" clearable placeholder="开始日期"></t-date-picker><t-date-picker v-model="form.filters.registered_until" clearable placeholder="结束日期"></t-date-picker></t-space></t-form-item>
+      <t-form-item label="注册日期"><t-space break-line><t-date-picker v-model="form.filters.registered_from" clearable placeholder="开始日期"></t-date-picker><t-date-picker v-model="form.filters.registered_until" clearable placeholder="结束日期"></t-date-picker></t-space></t-form-item>
       <t-form-item label="至少未登录天数" help="0 表示不限制。未登录过的客户按注册时间计算。"><t-input-number v-model="form.filters.inactive_days" :min="0" :max="36500"></t-input-number></t-form-item>
       <t-form-item label="持有产品"><t-checkbox v-model="form.filters.has_host">必须持有匹配产品</t-checkbox></t-form-item>
       <t-form-item label="产品状态" :help="needsHost(form)?'只发送给持有匹配状态产品的客户。':'未限定产品。单独选择状态不会筛除无产品客户，请先勾选必须持有匹配产品。'"><t-checkbox-group v-model="form.filters.host_statuses" :options="hostStates"></t-checkbox-group></t-form-item>

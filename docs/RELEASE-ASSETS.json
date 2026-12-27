@@ -6,7 +6,7 @@
   "install_directory": "public/plugins/addon/six_client_care",
   "extract_to": "public/plugins/",
   "checksum_file": "SHA256SUMS.txt",
-  "archive_time_utc": "2026-12-27T13:14:00Z",
+  "archive_time_utc": "2026-12-27T13:51:00Z",
   "release_tag": "v1.0.1",
   "published": false
 }
