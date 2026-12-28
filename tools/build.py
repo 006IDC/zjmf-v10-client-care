@@ -36,7 +36,7 @@ def main():
             or assets['extract_to'] != 'public/plugins/'
             or assets['install_directory'] != 'public/plugins/addon/six_client_care'):
         raise SystemExit('Incorrect installer or installation path')
-    for doc in ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/RELEASE-'+tag[1:]+'.md']:
+    for doc in ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/RELEASE-'+release_tag[1:]+'.md']:
         if not git(root, 'show', commit + ':' + doc).strip():
             raise SystemExit('Empty ' + doc)
     if assets.get('published', True) is False:
@@ -71,13 +71,8 @@ def main():
     version = re.search(rb"""['"]version['"]\s*=>\s*['"]([^'"]+)['"]""", entry)
     if not version or version[1].decode() != tag[1:]:
         raise SystemExit('Incorrect entry version')
-    # Generated metadata is separate from the committed runtime file count.
-    index = 'addon/six_client_care/v10-manifest.json'
-    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in entries}
-    if index in hashes:
-        raise SystemExit('Reserved offline manifest path')
-    manifest = json.dumps({'version': tag[1:], 'files': hashes}, sort_keys=True)
-    entries.append((index, (manifest + '\n').encode()))
+    if any(Path(name).name.lower() == 'v10-manifest.json' for name, _ in entries):
+        raise SystemExit('Unexpected metadata in plugin payload')
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     archive = output/installer
@@ -91,10 +86,9 @@ def main():
             info.compress_type = zipfile.ZIP_DEFLATED
             package.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(archive) as package:
-        actual = {n: hashlib.sha256(package.read(n)).hexdigest()
-                  for n in package.namelist() if n != index}
-        if json.loads(package.read(index)) != {'version': tag[1:], 'files': actual}:
-            raise SystemExit('Offline manifest mismatch')
+        if (package.namelist() != sorted(name for name, _ in entries)
+                or any(package.read(name) != data for name, data in entries)):
+            raise SystemExit('Installer differs from committed runtime files')
     result = {
         'commit':commit, 'archive':archive.name,
         'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
